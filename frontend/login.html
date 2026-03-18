@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | AI RecEngine</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .auth-container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .auth-header h1 {
+            color: #4a6bff;
+            margin-bottom: 10px;
+        }
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+        }
+        .auth-tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+        }
+        .auth-tab.active {
+            color: #4a6bff;
+            border-bottom: 3px solid #4a6bff;
+            margin-bottom: -2px;
+        }
+        .auth-form { display: none; }
+        .auth-form.active { display: block; }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e6ebff;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #4a6bff;
+        }
+        .submit-btn {
+            width: 100%;
+            background: linear-gradient(90deg, #4a6bff, #00d9d9);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .submit-btn:hover {
+            transform: translateY(-2px);
+        }
+        .error-message {
+            color: #e01e5a;
+            background: #ffe6ee;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .success-message {
+            color: #2eb67d;
+            background: #e6fff2;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-header">
+            <h1>AI RecEngine</h1>
+            <p>Secure Authentication System</p>
+        </div>
+        
+        <div class="auth-tabs">
+            <div class="auth-tab active" onclick="showForm('login')">Login</div>
+            <div class="auth-tab" onclick="showForm('register')">Register</div>
+        </div>
+        
+        <div id="login-form" class="auth-form active">
+            <div class="error-message" id="login-error"></div>
+            <div class="success-message" id="login-success"></div>
+            
+            <div class="form-group">
+                <input type="email" id="login-email" placeholder="Email Address" required>
+            </div>
+            <div class="form-group">
+                <input type="password" id="login-password" placeholder="Password" required>
+            </div>
+            <button class="submit-btn" onclick="login()">Login</button>
+        </div>
+        
+        <div id="register-form" class="auth-form">
+            <div class="error-message" id="register-error"></div>
+            <div class="success-message" id="register-success"></div>
+            
+            <div class="form-group">
+                <input type="text" id="register-name" placeholder="Full Name" required>
+            </div>
+            <div class="form-group">
+                <input type="email" id="register-email" placeholder="Email Address" required>
+            </div>
+            <div class="form-group">
+                <input type="password" id="register-password" placeholder="Password (min. 8 characters)" required>
+            </div>
+            <button class="submit-btn" onclick="register()">Create Account</button>
+        </div>
+    </div>
+
+    <script>
+        function showForm(formType) {
+            document.querySelectorAll('.auth-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(form => form.classList.remove('active'));
+            
+            document.querySelector(`[onclick="showForm('${formType}')"]`).classList.add('active');
+            document.getElementById(`${formType}-form`).classList.add('active');
+        }
+
+        async function login() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Save token and redirect
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    showMessage('login-success', 'Login successful! Redirecting...');
+                    
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1500);
+                } else {
+                    showMessage('login-error', data.error || 'Login failed');
+                }
+            } catch (error) {
+                showMessage('login-error', 'Network error. Please try again.');
+            }
+        }
+
+        async function register() {
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            
+            if (password.length < 8) {
+                showMessage('register-error', 'Password must be at least 8 characters');
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showMessage('register-success', 'Registration successful! You can now login.');
+                    setTimeout(() => showForm('login'), 2000);
+                } else {
+                    showMessage('register-error', data.error || 'Registration failed');
+                }
+            } catch (error) {
+                showMessage('register-error', 'Network error. Please try again.');
+            }
+        }
+
+        function showMessage(elementId, message) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.style.display = 'block';
+            setTimeout(() => element.style.display = 'none', 5000);
+        }
+
+        // Check if already logged in
+        if (localStorage.getItem('token')) {
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>
